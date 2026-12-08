@@ -1,0 +1,38 @@
+[package]
+name = "college-planner"
+version = "0.1.0"
+edition = "2024"
+description = "Backend API for College Planner"
+
+[dependencies]
+argon2 = "0.6.0"
+axum = "0.8.9"
+base64 = "0.23.1"
+chrono = { version = "0.4.45", features = ["serde"] }
+jsonwebtoken = { version = "12.0.0", default-features = false, features = ["rust_crypto"] }
+lettre = { version = "0.11.25", default-features = false, features = ["builder", "smtp-transport", "rustls", "ring", "webpki-roots", "hostname"] }
+prometheus = { version = "0.14.0", default-features = false, features = ["process"] }
+reqwest = { version = "0.13.5", features = ["json", "query"] }
+rust_decimal = "1.43.0"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "any", "sqlite", "postgres", "tls-rustls-ring-webpki"] }
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "net", "signal"] }
+tower-http = { version = "0.7.1", features = ["catch-panic", "cors", "fs"] }
+uuid = { version = "1.29.3", features = ["v4"] }
+getrandom = "0.3"
+
+[dev-dependencies]
+uuid = { version = "1.29.3", features = ["v4"] }
+tower = { version = "0.5.3", features = ["util"] }
+
+[profile.release]
+lto = "thin"
+strip = true
+
+# Password hashing is far too slow unoptimised.
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3

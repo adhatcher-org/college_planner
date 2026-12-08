@@ -20,4 +20,4 @@ jobs:
   analyze:
     uses: adhatcher-org/shared-workflows/.github/workflows/codeql.yml@456f186a9c21632af188bde4ebf7ce6e11953831 # v1.0.2
     with:
-      languages: '["python", "javascript-typescript"]'
+      languages: '["python", "javascript-typescript", "rust"]'

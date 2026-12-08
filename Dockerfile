@@ -5,23 +5,24 @@ RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
-FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim AS backend
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    UV_COMPILE_BYTECODE=1 \
-    UV_LINK_MODE=copy
-WORKDIR /app/backend
-COPY backend/pyproject.toml backend/uv.lock ./
-RUN uv sync --frozen --no-dev
-COPY backend/ ./
-COPY --from=frontend-build /src/frontend/dist ./app/static
-RUN groupadd --system app && useradd --system --gid app --home /app app \
-    && mkdir -p /logs /config \
+FROM rust:1.97-bookworm AS backend-build
+WORKDIR /src/backend
+COPY backend/Cargo.toml backend/Cargo.lock ./
+COPY backend/src ./src
+COPY backend/migrations ./migrations
+RUN cargo build --release --locked
+
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system --gid 999 app && useradd --system --uid 999 --gid app --home /app app \
+    && mkdir -p /app/backend /logs /config \
     && chown -R app:app /app /logs /config
+WORKDIR /app/backend
+COPY --from=backend-build /src/backend/target/release/college-planner /usr/local/bin/college-planner
+COPY --from=frontend-build /src/frontend/dist ./static
 USER app
 EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
-# The image is built with --no-dev. A plain `uv run` would re-sync the default (dev) group at every
-# container start, downloading ruff, pytest and the rest. --no-sync stops that; UV_NO_SYNC also covers `docker exec ... uv run`.
-ENV UV_NO_SYNC=1
-CMD ["sh", "-c", "uv run --no-sync alembic upgrade head && uv run --no-sync uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD ["college-planner", "healthcheck"]
+# Database migrations run at startup, before the server begins listening.
+CMD ["college-planner"]

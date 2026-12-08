@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Rust backend (demo)
+
+- Replaced the Python/FastAPI backend with a Rust (axum, sqlx) backend. The database schema, password hashes, access tokens, settings names and React frontend are unchanged. See "Backend" in the README for the differences.
+- Fixed: Ollama commentary requests were sent to `//api/generate` (double slash).
+
 ### Added
 
 - Settings can come from a mounted file at `/config/.env`, or the file named by `APP_ENV_FILE`, so a plain Unraid Docker template needs no per-setting variables.

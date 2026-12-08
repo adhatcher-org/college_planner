@@ -265,3 +265,6 @@ logs/
 build/
 dist/
 *.egg-info/
+
+# Rust build output
+backend/target/

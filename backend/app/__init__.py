@@ -1,1 +1,0 @@
-"""College Planner backend package."""

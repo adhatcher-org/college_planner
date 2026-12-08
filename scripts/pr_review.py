@@ -7,7 +7,6 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-BACKEND = ROOT / "backend"
 TEXT_SUFFIXES = {
     ".cfg",
     ".css",
@@ -18,6 +17,8 @@ TEXT_SUFFIXES = {
     ".jsx",
     ".md",
     ".py",
+    ".rs",
+    ".sql",
     ".toml",
     ".ts",
     ".tsx",
@@ -29,10 +30,10 @@ SENSITIVE_SUFFIXES = {".db", ".sqlite", ".sqlite3"}
 CONFLICT_MARKERS = ("<<<<<<< ", "=======", ">>>>>>> ")
 
 
-def run(*command: str, capture: bool = False, cwd: Path = ROOT) -> subprocess.CompletedProcess[str]:
+def run(*command: str, capture: bool = False) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         command,
-        cwd=cwd,
+        cwd=ROOT,
         check=False,
         text=True,
         stdout=subprocess.PIPE if capture else None,
@@ -64,14 +65,6 @@ def check_tracked_files(paths: list[Path]) -> list[str]:
     return failures
 
 
-def migration_heads() -> list[str]:
-    # alembic.ini lives in backend/, so Alembic must be invoked from there.
-    result = run("uv", "run", "alembic", "heads", capture=True, cwd=BACKEND)
-    if result.returncode:
-        raise RuntimeError("Alembic could not inspect migration heads")
-    return [line for line in result.stdout.splitlines() if line.strip()]
-
-
 def main() -> int:
     failures: list[str] = []
     if run("git", "diff", "--check").returncode:
@@ -79,9 +72,6 @@ def main() -> int:
 
     try:
         failures.extend(check_tracked_files(tracked_files()))
-        heads = migration_heads()
-        if len(heads) != 1:
-            failures.append(f"expected one Alembic migration head, found {len(heads)}")
     except RuntimeError as error:
         failures.append(str(error))
 
@@ -92,7 +82,7 @@ def main() -> int:
         for failure in failures:
             print(f"PR review failed: {failure}", file=sys.stderr)
         return 1
-    print("PR diff, tracked files, migration heads, and Compose configuration are valid.")
+    print("PR diff, tracked files, and Compose configuration are valid.")
     return 0
 
 

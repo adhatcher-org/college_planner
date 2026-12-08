@@ -9,16 +9,16 @@ updates:
       github-actions:
         patterns:
           - "*"
-  - package-ecosystem: "uv"
+  - package-ecosystem: "cargo"
     directory: "/backend"
     schedule:
       interval: "weekly"
     target-branch: "main"
     groups:
       # One PR per cycle per ecosystem. Every member of this group touches
-      # backend/uv.lock, so ungrouped updates conflict with each other as soon
+      # backend/Cargo.lock, so ungrouped updates conflict with each other as soon
       # as any one of them merges.
-      python-dependencies:
+      rust-dependencies:
         patterns:
           - "*"
   - package-ecosystem: "npm"

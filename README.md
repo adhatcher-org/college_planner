@@ -1,11 +1,11 @@
 # college_planner
 
-College Planner is a Dockerized FastAPI + React application for planning college savings across one or more children. It supports private user accounts, child-specific college accounts, recurring deposits and expenses, projected investment income, registry filtering/grouping, and forecast scenarios with optional Ollama and Brave Search integrations.
+College Planner is a Dockerized Rust (axum) + React application for planning college savings across one or more children. It supports private user accounts, child-specific college accounts, recurring deposits and expenses, projected investment income, registry filtering/grouping, and forecast scenarios with optional Ollama and Brave Search integrations.
 
 ## Local Development
 
 1. Copy `.env.example` to `.env` and replace secrets/passwords.
-2. Install dependencies:
+2. Install a stable Rust toolchain (1.97 or newer) and Node.js, then fetch dependencies:
 
 ```bash
 make install
@@ -24,6 +24,19 @@ cd frontend && npm run dev
 ```
 
 The API runs at `http://localhost:8000`. The frontend dev server runs at `http://localhost:5173`.
+
+The backend reads `.env` from `backend/`. Without one it uses SQLite (`backend/college_planner.db`).
+
+## Backend
+
+The API lives in `backend/` (axum and sqlx). It applies database migrations itself at startup and records them in the same `alembic_version` table as the earlier Python backend, so an existing database, its password hashes and sign-in tokens carry over. `BIND_ADDR` (default `0.0.0.0:8000`) and `STATIC_DIR` (default `static`) are optional.
+
+Differences from the Python backend:
+
+- No interactive API docs (`/docs`, `/openapi.json`).
+- SMTP servers must present a certificate that validates against public certificate authorities.
+- `422` validation errors keep the `type`, `loc` and `msg` fields, but message wording can differ.
+- Forecast figures that fall exactly on half a cent round up, which can differ by $0.01.
 
 ## Docker / Unraid
 
@@ -74,10 +87,10 @@ With `APP_ENV=production`, startup fails with a message naming the setting when 
 
 ## Operations
 
-- `make lint`: backend Ruff and frontend ESLint.
-- `make test`: backend pytest and frontend Vitest.
+- `make lint`: backend rustfmt and Clippy, frontend ESLint.
+- `make test`: backend `cargo test` and frontend Vitest. Set `TEST_DATABASE_URL` to an empty PostgreSQL database to run the backend tests against it.
 - `make coverage`: coverage reports.
-- `make security`: Bandit, pip-audit, and npm audit.
+- `make security`: cargo-audit and npm audit.
 - `make docker-build`: build the application image.
 - `make docker-down`: stop the stack.
 
